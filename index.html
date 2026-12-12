@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07110b">
+  <link rel="icon" href="data:,">
+  <title>NIMTOFTE.EXE – ACCESS DENIED</title>
+  <style>
+    :root {
+      --green: #77ff9b;
+      --bright: #baffc9;
+      --dim: #47ad68;
+      --yellow: #e5d46b;
+      --red: #ff6969;
+      --black: #020704;
+      --panel: #07110b;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      color: var(--green);
+      background:
+        radial-gradient(circle at 50% 40%, rgba(35, 100, 55, .14), transparent 58%),
+        #020604;
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(13px, 1.15vw, 16px);
+    }
+    body.crt-off .screen::after,
+    body.crt-off .screen::before,
+    body.no-flicker .screen { animation: none; }
+    body.no-animation * { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+    .machine {
+      width: 100%;
+      height: 100%;
+      padding: clamp(8px, 2vw, 24px);
+    }
+    .screen {
+      position: relative;
+      height: 100%;
+      overflow: hidden;
+      border: 2px solid #1e6a38;
+      border-radius: clamp(12px, 3vw, 34px);
+      background: var(--panel);
+      box-shadow:
+        inset 0 0 18px rgba(93, 255, 139, .12),
+        inset 0 0 70px rgba(0, 0, 0, .82),
+        0 0 22px rgba(63, 255, 126, .12),
+        0 0 2px 8px #020302;
+      animation: flicker 5s infinite;
+    }
+    .screen::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, .22) 3px,
+        rgba(0, 0, 0, .22) 4px
+      );
+    }
+    .screen::after {
+      content: "";
+      position: absolute;
+      inset: -30%;
+      z-index: 6;
+      pointer-events: none;
+      background: linear-gradient(transparent 46%, rgba(96, 255, 148, .025) 50%, transparent 54%);
+      animation: scan 8s linear infinite;
+    }
+    @keyframes scan { to { transform: translateY(30%); } }
+    @keyframes flicker {
+      0%, 97%, 100% { opacity: 1; }
+      98% { opacity: .94; }
+      99% { opacity: .985; }
+    }
+    .display {
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: clamp(12px, 2vw, 24px);
+    }
+    header {
+      border-bottom: 1px solid rgba(119, 255, 155, .28);
+      padding-bottom: 8px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      text-shadow: 0 0 8px rgba(119, 255, 155, .75);
+    }
+    .brand { color: var(--bright); font-weight: bold; letter-spacing: 2px; }
+    .subbrand { color: var(--dim); margin-top: 3px; font-size: .82em; }
+    .top-actions {
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+    }
+    button, .execute {
+      color: var(--green);
+      background: rgba(0, 25, 10, .7);
+      border: 1px solid var(--dim);
+      border-radius: 2px;
+      font: inherit;
+      cursor: pointer;
+      min-height: 28px;
+      text-shadow: 0 0 6px rgba(119, 255, 155, .7);
+    }
+    button:hover, button:focus-visible, .execute:hover { background: rgba(71, 173, 104, .18); outline: none; }
+    .terminal {
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 10px 0 14px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--dim) transparent;
+      text-shadow: 0 0 7px rgba(119, 255, 155, .62);
+    }
+    .terminal::-webkit-scrollbar { width: 7px; }
+    .terminal::-webkit-scrollbar-thumb { background: var(--dim); }
+    .line { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.38; min-height: 1.38em; }
+    .prompt-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .error { color: var(--red); text-shadow: 0 0 7px rgba(255, 105, 105, .5); }
+    .warning { color: var(--yellow); text-shadow: 0 0 7px rgba(229, 212, 107, .45); }
+    .success { color: var(--bright); text-shadow: 0 0 9px rgba(186, 255, 201, .75); }
+    .dim { color: var(--dim); }
+    .progress { color: var(--bright); letter-spacing: 1px; }
+    .copy-button { width: 100%; margin-top: 8px; min-height: 34px; }
+    .footer {
+      border-top: 1px solid rgba(119, 255, 155, .22);
+      padding-top: 7px;
+    }
+    .status-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: .78em;
+      color: var(--dim);
+    }
+    .bar { width: 180px; max-width: 30vw; height: 8px; border: 1px solid var(--dim); padding: 1px; }
+    .bar-fill { height: 100%; width: 0; background: var(--green); box-shadow: 0 0 8px var(--green); transition: width .5s; }
+    .input-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+    .prompt { color: var(--bright); white-space: nowrap; }
+    input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      color: var(--bright);
+      background: transparent;
+      caret-color: var(--bright);
+      font: inherit;
+      text-shadow: 0 0 7px rgba(119, 255, 155, .7);
+    }
+    .execute { padding: 5px 10px; }
+    .cursor {
+      display: inline-block;
+      width: .65em;
+      height: 1.1em;
+      vertical-align: -.18em;
+      background: var(--green);
+      animation: blink 1s steps(1) infinite;
+      box-shadow: 0 0 8px var(--green);
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+    .skip {
+      position: absolute;
+      right: clamp(16px, 3vw, 34px);
+      bottom: clamp(16px, 3vw, 34px);
+      z-index: 20;
+    }
+    .credit { text-align: center; color: #57ae70; font-size: .72em; margin-top: 4px; }
+    @media (max-width: 600px) {
+      .machine { padding: 4px; }
+      .screen { border-radius: 12px; }
+      .display { padding: 8px; }
+      header { grid-template-columns: 1fr; }
+      .top-actions { position: absolute; right: 12px; top: 10px; flex-wrap: wrap; justify-content: flex-end; }
+      .top-actions button { min-width: 32px; padding: 2px 5px; font-size: .75em; }
+      .subbrand { max-width: calc(100% - 145px); }
+      .status-row { grid-template-columns: 1fr auto; }
+      .bar { width: 110px; }
+      .execute { min-width: 58px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="machine">
+    <main class="screen" aria-label="NIMTOFTE.EXE classified terminal">
+      <button id="skipBoot" class="skip" type="button" hidden>SKIP [ESC]</button>
+      <div class="display">
+        <header>
+          <div>
+            <div class="brand">NIMTOFTE.EXE</div>
+            <div class="subbrand">GEO_MIKI INDUSTRIES © 1986 / CLASSIFIED COMPUTER SYSTEM</div>
+          </div>
+          <div class="top-actions" aria-label="Terminal settings">
+            <button id="langBtn" type="button" title="Language">DA</button>
+            <button id="soundBtn" type="button" title="Sound">SND:ON</button>
+            <button id="crtBtn" type="button" title="CRT effect">CRT</button>
+            <button id="motionBtn" type="button" title="Motion">FX</button>
+          </div>
+        </header>
+        <div id="terminal" class="terminal" role="log" aria-live="polite" aria-atomic="false"></div>
+        <footer class="footer">
+          <div class="status-row">
+            <div id="statusText">GPS RECOVERY: 0%</div>
+            <div class="bar" aria-label="GPS recovery progress"><div id="barFill" class="bar-fill"></div></div>
+          </div>
+          <div class="input-row">
+            <label class="prompt" for="command">C:\NIMTOFTE&gt;</label>
+            <input id="command" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Terminal command">
+            <button id="execute" class="execute" type="button">EXEC</button>
+          </div>
+          <div class="credit">Designed and created by Geo_Miki · Geo_Miki Industries © 1986 · Made for geocaching</div>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const STORAGE_KEY = 'nimtofte-exe-state-v1';
+    const answerHashes = [
+      '6ede64aebef99dc267cee36b331c5db9152fc60ba9413d69ac7e6a42c3d01a3b',
+      '8e1a5272bdd1d3e31686395747952c2384871c7f71f73dc660dcd0999f934582',
+      '54b5dd31251908e4200b02bbfb3ad7a7289aaca19ba77221384998b51e763bd3',
+      '19158c4a7252e121f7367e7e86a3baabbf93fded76110076cfab2b31eb7df887',
+      'e37811fce6143132da65f180c6ed004b85a766374681bded89cff588a3f49f5f'
+    ];
+    // AES-GCM payload: IV and ciphertext/tag. The key is derived only after all hash checks pass.
+    const locationPayload = 'f51332db7543fed671fcf8791f84fc2ee2bd7b4c2e77dc8045c0d2945ecdb564224d9953dbd60c84dc6cb01243cade8e6ffc53d5e36f11e7';
+
+    const defaultState = {
+      unlocked: [], hints: [0, 0, 0, 0, 0], wrong: 0, commands: 0,
+      eggs: [], sound: true, lang: 'da', crt: true, motion: false,
+      startedAt: Date.now(), completedAt: null
+    };
+    let state = loadState();
+    let booting = true;
+    let resetArmed = false;
+    let history = [];
+    let historyIndex = -1;
+    let audioContext = null;
+
+    const terminal = document.getElementById('terminal');
+    const input = document.getElementById('command');
+    const execute = document.getElementById('execute');
+    const barFill = document.getElementById('barFill');
+    const statusText = document.getElementById('statusText');
+    const skipBoot = document.getElementById('skipBoot');
+    const soundBtn = document.getElementById('soundBtn');
+    const langBtn = document.getElementById('langBtn');
+    const crtBtn = document.getElementById('crtBtn');
+    const motionBtn = document.getElementById('motionBtn');
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!saved || !Array.isArray(saved.unlocked)) return { ...defaultState };
+        return { ...defaultState, ...saved, hints: Array.isArray(saved.hints) ? saved.hints : [0, 0, 0, 0, 0], eggs: Array.isArray(saved.eggs) ? saved.eggs : [] };
+      } catch (_) {
+        return { ...defaultState };
+      }
+    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); updateProgress(); }
+
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[ch]));
+    }
+    function addLine(text = '', cls = '') {
+      const div = document.createElement('div');
+      div.className = 'line ' + cls;
+      div.innerHTML = escapeHtml(text);
+      terminal.appendChild(div);
+      terminal.scrollTop = terminal.scrollHeight;
+      return div;
+    }
+    async function typeLines(lines, delay = 48) {
+      if (state.motion) {
+        lines.forEach(line => addLine(line.text, line.cls));
+        return;
+      }
+      for (const line of lines) {
+        const div = document.createElement('div');
+        div.className = 'line ' + (line.cls || '');
+        terminal.appendChild(div);
+        for (const ch of line.text) {
+          div.textContent += ch;
+          terminal.scrollTop = terminal.scrollHeight;
+          await sleep(delay);
+        }
+      }
+    }
+    function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+    function clearTerminal() { terminal.innerHTML = ''; }
+    function scrollEnd() { terminal.scrollTop = terminal.scrollHeight; }
+
+    function initAudio() {
+      if (!audioContext) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioContext = new AC();
+      }
+      if (audioContext && audioContext.state === 'suspended') audioContext.resume();
+    }
+    function tone(kind = 'key') {
+      if (!state.sound) return;
+      initAudio();
+      if (!audioContext) return;
+      const now = audioContext.currentTime;
+      const osc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      osc.type = kind === 'error' ? 'sawtooth' : kind === 'success' ? 'sine' : 'square';
+      const frequencies = { key: 850, error: 130, success: 640, restore: 110, complete: 880, startup: 220 };
+      osc.frequency.setValueAtTime(frequencies[kind] || frequencies.key, now);
+      if (kind === 'restore') osc.frequency.exponentialRampToValueAtTime(880, now + .45);
+      if (kind === 'complete') osc.frequency.exponentialRampToValueAtTime(1320, now + .7);
+      gain.gain.setValueAtTime(kind === 'key' ? .018 : .035, now);
+      gain.gain.exponentialRampToValueAtTime(.001, now + (kind === 'restore' || kind === 'complete' ? .7 : .12));
+      osc.connect(gain).connect(audioContext.destination);
+      osc.start(now);
+      osc.stop(now + (kind === 'restore' || kind === 'complete' ? .72 : .13));
+    }
+    function keyToneLoop(count = 3) {
+      for (let i = 0; i < count; i++) setTimeout(() => tone('startup'), i * 110);
+    }
+
+    function updateProgress() {
+      const n = state.unlocked.length;
+      const pct = n * 20;
+      barFill.style.width = pct + '%';
+      statusText.textContent = 'GPS RECOVERY: ' + pct + '%';
+      soundBtn.textContent = 'SND:' + (state.sound ? 'ON' : 'OFF');
+      langBtn.textContent = state.lang === 'da' ? 'DA' : 'EN';
+      crtBtn.textContent = state.crt ? 'CRT' : 'CRT-OFF';
+      motionBtn.textContent = state.motion ? 'FX-OFF' : 'FX';
+      document.body.classList.toggle('crt-off', !state.crt);
+      document.body.classList.toggle('no-animation', state.motion);
+    }
+
+    async function sha256(text) {
+      const data = new TextEncoder().encode(text);
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Buffer(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    class Uint8Buffer extends Uint8Array {}
+
+    async function runStartup() {
+      booting = true;
+      skipBoot.hidden = false;
+      clearTerminal();
+      tone('startup');
+      await typeLines([
+        { text: 'GEO_MIKI INDUSTRIES BIOS v1.986' },
+        { text: 'INITIALIZING SYSTEM...' },
+        { text: 'CHECKING MEMORY........ OK' },
+        { text: 'CHECKING STORAGE....... OK' },
+        { text: 'CHECKING NETWORK....... OFFLINE' },
+        { text: 'CHECKING GPS MODULE.... FAILED', cls: 'error' },
+        { text: '' },
+        { text: 'WARNING!', cls: 'warning' },
+        { text: 'CRITICAL DATA CORRUPTION DETECTED.', cls: 'warning' },
+        { text: '' },
+        { text: '5 ENCRYPTED FILES FOUND.' },
+        { text: 'GPS RECOVERY REQUIRED.' },
+        { text: '' },
+        { text: 'SYSTEM READY.', cls: 'success' },
+        { text: 'TYPE HELP TO BEGIN.' },
+        { text: '' }
+      ], 18);
+      skipBoot.hidden = true;
+      booting = false;
+      input.focus();
+    }
+    function skipStartup() {
+      if (!booting) return;
+      booting = false;
+      skipBoot.hidden = true;
+      clearTerminal();
+      addLine('GEO_MIKI INDUSTRIES BIOS v1.986');
+      addLine('SYSTEM READY.', 'success');
+      addLine('TYPE HELP TO BEGIN.');
+      input.focus();
+    }
+
+    function helpText() {
+      return [
+        'AVAILABLE COMMANDS:',
+        '  HELP      Display command list',
+        '  DIR       List system files',
+        '  READ      Open a text file',
+        '  UNLOCK    Enter an access code',
+        '  STATUS    Show mission progress',
+        '  GPS       Retrieve restored coordinates',
+        '  HINT      Show the next hint',
+        '  CLS       Clear terminal',
+        '  ABOUT     About this system',
+        '  REBOOT    Restart terminal',
+        '  RESET     Reset all local progress',
+        '  SOUND     Toggle sound',
+        '  EXIT      Exit this session',
+        '  DA / EN   Select language'
+      ];
+    }
+
+    function dirOutput() {
+      addLine('DIRECTORY OF C:\\NIMTOFTE');
+      addLine('');
+      addLine('README.TXT          AVAILABLE');
+      addLine('SYSTEM.LOG          AVAILABLE');
+      const files = ['01_ACCESS.DAT', '02_BINARY.DAT', '03_CORRUPTED.DAT', '04_SECURITY.DAT', '05_GPS.DAT'];
+      files.forEach((name, i) => addLine(name + ' '.repeat(Math.max(1, 20 - name.length)) + (state.unlocked.includes(i) ? 'UNLOCKED' : 'LOCKED')));
+      addLine('ARCHIVE.SYS         RESTRICTED');
+      addLine('');
+      addLine('8 FILES FOUND');
+    }
+
+    function readFile(name) {
+      const n = name.toUpperCase();
+      if (n === 'README.TXT') {
+        addLine('README.TXT');
+        addLine('The five security files must be restored in sequence.');
+        addLine('Use READ <filename> to inspect available files.');
+        addLine('Geocaching note: FTF is not a competition for the patient.');
+        addLine('NIMTOFTE RECOVERY TEAM / 1986');
+        return;
+      }
+      if (n === 'SYSTEM.LOG' || n === 'SYSTEM.LOG.' || n === '01_ACCESS.DAT') {
+        if (n === '01_ACCESS.DAT' && state.unlocked.includes(0)) { addLine('01_ACCESS.DAT', 'dim'); addLine('This file is already unlocked.', 'success'); return; }
+        if (n === '01_ACCESS.DAT' && state.unlocked.length !== 0) { addLine('ACCESS DENIED.', 'error'); return; }
+        addLine('SYSTEM LOG – 1986');
+        addLine('');
+        addLine('ADMINISTRATOR PASSWORD LOST.');
+        addLine('');
+        addLine('RECOVERY SEQUENCE:');
+        addLine('14 - 9 - 13 - 20 - 15 - 6 - 20 - 5');
+        addLine('');
+        addLine('THE ALPHABET IS THE KEY.', 'warning');
+        return;
+      }
+      if (n === '02_BINARY.DAT') {
+        if (state.unlocked.length < 1) { addLine('ACCESS DENIED: PREVIOUS FILE REQUIRED.', 'error'); return; }
+        addLine('01010011');
+        addLine('01001001');
+        addLine('01000111');
+        addLine('01001110');
+        addLine('01000001');
+        addLine('01001100');
+        return;
+      }
+      if (n === '03_CORRUPTED.DAT') {
+        if (state.unlocked.length < 2) { addLine('ACCESS DENIED: PREVIOUS FILE REQUIRED.', 'error'); return; }
+        addLine('WARNING: DATA CORRUPTION DETECTED.', 'warning');
+        addLine('');
+        addLine('TRANSMISSION:');
+        addLine('QJNUZ', 'progress');
+        addLine('');
+        addLine('ENCRYPTION METHOD:');
+        addLine('CAESAR');
+        addLine('');
+        addLine('SHIFT: +1');
+        return;
+      }
+      if (n === '04_SECURITY.DAT') {
+        if (state.unlocked.length < 3) { addLine('ACCESS DENIED: PREVIOUS FILE REQUIRED.', 'error'); return; }
+        addLine('682 – Ét ciffer er korrekt og korrekt placeret.');
+        addLine('614 – Ét ciffer er korrekt, men forkert placeret.');
+        addLine('206 – To cifre er korrekte, men forkert placeret.');
+        addLine('738 – Ingen cifre er korrekte.');
+        addLine('780 – Ét ciffer er korrekt, men forkert placeret.');
+        addLine('');
+        addLine('ALLE ANGIVELSER ER PRÆCISE ANTAL.', 'warning');
+        return;
+      }
+      if (n === '05_GPS.DAT') {
+        if (state.unlocked.length < 4) { addLine('ACCESS DENIED: PREVIOUS FILE REQUIRED.', 'error'); return; }
+        addLine('TRANSMISSION RECEIVED.');
+        addLine('');
+        addLine('..-. .. -. .- .-.');
+        addLine('');
+        addLine('END OF TRANSMISSION.');
+        return;
+      }
+      if (n === 'ARCHIVE.SYS') { addLine('ACCESS DENIED: FILE IS RESTRICTED.', 'error'); return; }
+      addLine('FILE NOT FOUND: ' + n, 'error');
+    }
+
+    async function unlock(code) {
+      const normalized = code.trim().toUpperCase();
+      if (!normalized) { addLine('UNLOCK <CODE> REQUIRED.', 'error'); tone('error'); return; }
+      const stage = state.unlocked.length;
+      if (stage >= 5) { addLine('ALL SECURITY FILES ALREADY UNLOCKED.', 'success'); return; }
+
+      const digest = await sha256(normalized);
+      if (digest === answerHashes[stage]) {
+        state.unlocked.push(stage);
+        saveState();
+        tone('success');
+        if (stage === 0) {
+          addLine('PASSWORD ACCEPTED.', 'success');
+          addLine('ADMINISTRATOR ACCESS GRANTED.', 'success');
+          addLine('GPS RECOVERY: 20%');
+          addLine('NEXT FILE AVAILABLE:', 'dim');
+          addLine('02_BINARY.DAT');
+        } else if (stage === 1) {
+          addLine('PASSWORD ACCEPTED.', 'success');
+          addLine('COMMUNICATIONS MODULE ACTIVATED.', 'success');
+          addLine('GPS RECOVERY: 40%');
+          addLine('NEXT FILE AVAILABLE:', 'dim');
+          addLine('03_CORRUPTED.DAT');
+        } else if (stage === 2) {
+          addLine('PASSWORD ACCEPTED.', 'success');
+          addLine('RECOVERY KEY VERIFIED.', 'success');
+          await repairAnimation();
+          addLine('GPS RECOVERY: 60%');
+          addLine('NEXT FILE AVAILABLE:', 'dim');
+          addLine('04_SECURITY.DAT');
+        } else if (stage === 3) {
+          addLine('ACCESS CODE ACCEPTED.', 'success');
+          addLine('LOGIC LOCK DISENGAGED.', 'success');
+          addLine('GPS RECOVERY: 80%');
+          addLine('NEXT FILE AVAILABLE:', 'dim');
+          addLine('05_GPS.DAT');
+        } else if (stage === 4) {
+          addLine('FINAL ACCESS CODE ACCEPTED.', 'success');
+          await restoreSequence();
+        }
+      } else {
+        state.wrong++;
+        saveState();
+        addLine('ACCESS DENIED.', 'error');
+        addLine('INCORRECT ACCESS CODE.', 'error');
+        tone('error');
+      }
+    }
+
+    async function repairAnimation() {
+      if (state.motion) { addLine('Q###Z -> PI##Y', 'success'); return; }
+      const div = addLine('Q###Z', 'warning');
+      const frames = ['QJ#UZ', 'QI##Z', 'PI#TY', 'PI##Y'];
+      for (const frame of frames) { div.textContent = frame; tone('restore'); await sleep(180); }
+      div.className = 'line success';
+    }
+
+    async function restoreSequence() {
+      tone('restore');
+      addLine('');
+      addLine('RESTORING GPS MODULE...');
+      for (let i = 1; i <= 20; i++) {
+        const bar = '[' + '#'.repeat(i) + '.'.repeat(20 - i) + '] ' + (i * 5) + '%';
+        const div = i === 1 ? addLine(bar, 'progress') : terminal.lastElementChild;
+        div.textContent = bar;
+        await sleep(state.motion ? 10 : 55);
+      }
+      addLine('DECRYPTING LOCATION DATA...');
+      await sleep(state.motion ? 10 : 300);
+      addLine('VERIFYING COORDINATES...');
+      await sleep(state.motion ? 10 : 300);
+      addLine('SYSTEM RESTORED.', 'success');
+      addLine('ACCESS GRANTED.', 'success');
+      state.completedAt = Date.now();
+      saveState();
+      tone('complete');
+      showStats('post');
+    }
+
+    function showStats(prefix = 'stats') {
+      const elapsed = Math.floor(((state.completedAt || Date.now()) - state.startedAt) / 1000);
+      addLine('');
+      if (prefix === 'post') addLine('================================', 'success');
+      addLine('MISSION STATISTICS');
+      addLine('ELAPSED TIME: ' + elapsed + ' SEC');
+      addLine('COMMANDS ENTERED: ' + state.commands);
+      addLine('WRONG ACCESS CODES: ' + state.wrong);
+      addLine('HINTS USED: ' + state.hints.reduce((a, b) => a + b, 0));
+      addLine('EASTER EGGS FOUND: ' + state.eggs.length);
+      if (prefix === 'post') addLine('================================', 'success');
+    }
+
+    async function gps() {
+      if (state.unlocked.length < 5) {
+        addLine('GPS MODULE LOCKED.', 'error');
+        addLine('COMPLETED FILES: ' + state.unlocked.length + '/5');
+        tone('error');
+        return;
+      }
+      try {
+        const derived = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(answerHashes.join(':')));
+        const raw = hexToBytes(locationPayload);
+        const iv = raw.slice(0, 12);
+        const encrypted = raw.slice(12);
+        const decrypted = await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode('GEO-MIKI-NIMTOFTE') },
+          await crypto.subtle.importKey('raw', derived, 'AES-GCM', false, ['decrypt']),
+          encrypted
+        );
+        const coords = new TextDecoder().decode(decrypted);
+        clearTerminal();
+        addLine('================================', 'success');
+        addLine('');
+        addLine('       MISSION COMPLETE', 'success');
+        addLine('');
+        addLine('      GPS MODULE RESTORED', 'success');
+        addLine('');
+        addLine(coords.replace('\n', '     '), 'success');
+        addLine('');
+        addLine('================================', 'success');
+        addLine('');
+        addLine('CONGRATULATIONS, GEOCACHER.', 'success');
+        addLine('GOOD LUCK WITH YOUR SEARCH.');
+        addLine('');
+        showStats('post');
+        addLine('');
+        const button = document.createElement('button');
+        button.className = 'copy-button';
+        button.type = 'button';
+        button.textContent = 'COPY COORDINATES';
+        button.addEventListener('click', () => copyCoords(button, coords));
+        terminal.appendChild(button);
+        tone('complete');
+      } catch (_) {
+        addLine('LOCATION DATA VERIFICATION FAILED.', 'error');
+        tone('error');
+      }
+    }
+    function hexToBytes(hex) { return Uint8Array.from(hex.match(/.{2}/g).map(byte => parseInt(byte, 16))); }
+
+    async function copyCoords(button, text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = 'COPIED';
+        tone('success');
+      } catch (_) {
+        const area = document.createElement('textarea');
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+        button.textContent = 'COPIED';
+      }
+    }
+
+    const hints = [
+      [
+        ['Dansk: Tallene minder om bogstaver. English: Numbers are letters.', 'Dansk: Brug 1=A og 26=Z. English: Use 1=A and 26=Z.', 'Dansk: Oversæt hvert tal enkeltvis og skriv rækkefølgen sammen. English: Convert each number in order.'],
+      ],
+      [
+        ['Dansk: Hver ottecifrede blok er én karakter. English: Each 8-bit block is one character.', 'Dansk: Konverter blokkenes binære tal til ASCII. English: Convert the binary to ASCII.', 'Dansk: 01010011 = S. Brug en binær til ASCII-tabel eller tænk i 128,64,32...']
+      ],
+      [
+        ['Dansk: Transmissionen er forskudt i alfabetet. English: The text is shifted.', 'Dansk: SHIFT: +1 betyder, at Q i kryptoteksten blev skabt fra P. English: Shift back one.', 'Dansk: Flyt hvert bogstav én plads tilbage i A-Z-rækken.']
+      ],
+      [
+        ['Dansk: Start med cifre der slet ikke forekommer. English: Eliminate digits that never appear.', 'Dansk: Sammenlign positionerne i 682 og 614. English: Compare exact and misplaced positions.', 'Dansk: Brug tallene som logiske ledetråde og test de tre positioner. Svaret har indledende nul.']
+      ],
+      [
+        ['Dansk: Punktum og streg er morsekode. English: This is Morse code.', 'Dansk: Læs hvert bogstav adskilt af mellemrum. English: Split on spaces.', 'Dansk: F=..-. I=.. N=-. A=.- L=.-..']
+      ]
+    ];
+
+    function showHint() {
+      const stage = state.unlocked.length;
+      if (stage >= 5) { addLine('NO ACTIVE PUZZLE. GPS MODULE RESTORED.', 'success'); return; }
+      const used = state.hints[stage];
+      if (used >= 3) { addLine(hints[stage][0][2], 'warning'); return; }
+      state.hints[stage]++;
+      saveState();
+      addLine('HINT ' + state.hints[stage] + '/3:', 'warning');
+      addLine(hints[stage][0][used]);
+    }
+
+    function statusOutput() {
+      addLine('GPS RECOVERY: ' + (state.unlocked.length * 20) + '%');
+      addLine('SECURITY FILES: ' + state.unlocked.length + '/5');
+      addLine('STARTED: ' + new Date(state.startedAt).toISOString());
+      if (state.completedAt) addLine('COMPLETED: ' + new Date(state.completedAt).toISOString(), 'success');
+      showStats('status');
+    }
+
+    function findEgg(command) {
+      const egg = command.toUpperCase();
+      const known = ['GEO_MIKI', 'FTF', 'PETLING', 'COFFEE', '42', 'HACK', 'HELLO'];
+      if (!known.includes(egg)) return false;
+      if (!state.eggs.includes(egg)) {
+        state.eggs.push(egg);
+        saveState();
+      }
+      const replies = {
+        GEO_MIKI: 'CREATOR IDENTIFIED.\nACCESS LEVEL: LEGENDARY.',
+        FTF: 'FIRST TO FIND?\nSOMEONE IS ALWAYS FASTER...',
+        PETLING: 'CONTAINER DATABASE CLASSIFIED.',
+        COFFEE: 'ERROR 418.\nCOFFEE MODULE NOT INSTALLED.',
+        '42': 'THE ANSWER TO LIFE,\nTHE UNIVERSE AND EVERYTHING.\n\nBUT NOT THIS MYSTERY.',
+        HACK: 'NICE TRY, GEOCACHER.',
+        HELLO: 'HELLO, HUMAN.\nI HAVE BEEN WAITING SINCE 1986.'
+      };
+      replies[egg].split('\n').forEach(line => addLine(line, egg === 'COFFEE' ? 'error' : 'success'));
+      tone('success');
+      return true;
+    }
+
+    async function reboot() {
+      addLine('REBOOTING...', 'warning');
+      await sleep(state.motion ? 50 : 500);
+      clearTerminal();
+      await runStartup();
+    }
+
+    async function executeCommand() {
+      if (booting) skipStartup();
+      const raw = input.value;
+      const trimmed = raw.trim();
+      if (!trimmed) return;
+      initAudio();
+      tone('key');
+      history.push(trimmed);
+      historyIndex = history.length;
+      state.commands++;
+      saveState();
+      addLine('C:\\NIMTOFTE>' + trimmed);
+      input.value = '';
+      resetArmed = false;
+
+      const parts = trimmed.split(/\s+/);
+      const cmd = parts.shift().toUpperCase();
+      const arg = parts.join(' ');
+
+      if (findEgg(cmd === 'UNLOCK' ? '' : cmd)) return;
+      switch (cmd) {
+        case 'HELP':
+          helpText().forEach(line => addLine(line));
+          break;
+        case 'DIR': dirOutput(); break;
+        case 'READ': readFile(arg); break;
+        case 'UNLOCK': await unlock(arg); break;
+        case 'STATUS': statusOutput(); break;
+        case 'GPS': await gps(); break;
+        case 'HINT': showHint(); break;
+        case 'CLS': clearTerminal(); break;
+        case 'ABOUT':
+          addLine('GEO_MIKI INDUSTRIES OS v1.986');
+          addLine('CLASSIFIED RECOVERY TERMINAL');
+          addLine('LOCATION: NIMTOFTE');
+          addLine('FUNCTION: UNKNOWN');
+          break;
+        case 'REBOOT': await reboot(); break;
+        case 'RESET':
+          if (arg.toUpperCase() === 'CONFIRM') {
+            localStorage.removeItem(STORAGE_KEY);
+            state = { ...defaultState, startedAt: Date.now(), unlocked: [], hints: [0, 0, 0, 0, 0], eggs: [] };
+            saveState();
+            clearTerminal();
+            addLine('LOCAL MISSION DATA ERASED.', 'warning');
+            addLine('TYPE HELP TO BEGIN.');
+          } else {
+            resetArmed = true;
+            addLine('RESET WILL ERASE ALL LOCAL PROGRESS.', 'warning');
+            addLine('TYPE RESET CONFIRM FOR SECOND CONFIRMATION.', 'warning');
+          }
+          break;
+        case 'SOUND':
+          state.sound = !state.sound;
+          saveState();
+          addLine('SOUND ' + (state.sound ? 'ENABLED.' : 'DISABLED.'));
+          if (state.sound) tone('success');
+          break;
+        case 'EXIT':
+          addLine('EXIT REFUSED: YOU ARE ALREADY OUTSIDE.', 'warning');
+          addLine('THIS TERMINAL HAS NO DOOR.');
+          break;
+        case 'DA':
+        case 'EN':
+          state.lang = cmd.toLowerCase();
+          saveState();
+          addLine(cmd === 'DA' ? 'DANSK SYSTEMMEDDELELSE AKTIVERET.' : 'ENGLISH SYSTEM MODE ENABLED.', 'success');
+          break;
+        case 'CRT':
+          state.crt = !state.crt;
+          saveState();
+          break;
+        case 'FX':
+          state.motion = !state.motion;
+          saveState();
+          break;
+        default:
+          addLine('BAD COMMAND OR FILE NAME: ' + cmd, 'error');
+          tone('error');
+      }
+    }
+
+    execute.addEventListener('click', executeCommand);
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') executeCommand();
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (historyIndex > 0) historyIndex--;
+        input.value = history[historyIndex] || '';
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        if (historyIndex < history.length) historyIndex++;
+        input.value = history[historyIndex] || '';
+      }
+      if (event.key === 'Escape') skipStartup();
+    });
+    skipBoot.addEventListener('click', skipStartup);
+    soundBtn.addEventListener('click', () => {
+      state.sound = !state.sound;
+      saveState();
+      if (state.sound) tone('success');
+    });
+    langBtn.addEventListener('click', () => {
+      state.lang = state.lang === 'da' ? 'en' : 'da';
+      saveState();
+    });
+    crtBtn.addEventListener('click', () => { state.crt = !state.crt; saveState(); });
+    motionBtn.addEventListener('click', () => { state.motion = !state.motion; saveState(); });
+
+    updateProgress();
+    runStartup();
+  })();
+  </script>
+</body>
+</html>
