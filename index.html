@@ -649,21 +649,11 @@
     }
 
     const hints = [
-      [
-        ['Bogstaver og tal har mere til fælles, end du måske tror.', 'Undersøg A1Z26-kryptering.', 'Hvert tal svarer til et bogstavs placering i alfabetet. A = 1, B = 2, C = 3 osv. Omsæt tallene til bogstaver i den viste rækkefølge.'],
-      ],
-      [
-        ['Computere forstår et sprog, der kun består af to forskellige tegn.', 'Undersøg binær kode og ASCII-tabellen.', 'Hver gruppe på otte cifre repræsenterer ét ASCII-tegn. Konvertér hver binær gruppe til et bogstav ved hjælp af en ASCII-tabel eller en binær tekstkonverter.']
-      ],
-      [
-        ['En berømt romersk hersker brugte denne metode til at skjule sine beskeder.', 'Undersøg Cæsarkryptering. Bogstaverne er forskudt i alfabetet.', 'SHIFT +1. Hvert bogstav er blevet forskudt én plads frem i alfabetet. Flyt derfor hvert bogstav én plads tilbage for at afkode beskeden.']
-      ],
-      [
-        ['Nogle oplysninger fortæller dig, hvilke cifre du helt kan udelukke.', 'Begynd med den kombination, hvor ingen cifre er korrekte. Fjern disse cifre fra de øvrige kombinationer.', 'Brug ledetrådene 738 og 780 til at fastslå, at nul indgår i koden, men ikke på sidste plads. Brug derefter 206 til at udelukke nul på midterste plads. Undersøg de resterende cifre og deres placeringer.']
-      ],
-      [
-        ['Før moderne digital kommunikation kunne beskeder sendes med korte og lange signaler.', 'Undersøg morsekoden.', 'Hver gruppe af prikker og streger repræsenterer ét bogstav. Brug en morsekodetabel til at omsætte grupperne til almindelige bogstaver.']
-      ]
+      ['Tallene er ikke tilfældige. Tænk på alfabetet og bogstavernes rækkefølge.', 'Beskeden er kodet med A1Z26-metoden, hvor hvert bogstav i det engelske alfabet har en numerisk værdi.', 'A = 1, B = 2, C = 3 og så videre helt frem til Z = 26. Omsæt hvert tal til det tilsvarende bogstav, og læs bogstaverne fra venstre mod højre.\nEksempel: 11-15-4-5 bliver til KODE.\nIndtast det afkodede ord med kommandoen UNLOCK efterfulgt af adgangskoden.'],
+      ['Computere kommunikerer ved hjælp af et sprog, der kun består af nuller og ettaller.', 'Beskeden består af binær ASCII-kode. Søg efter en Binary to ASCII Converter eller en binær ASCII-tabel.', 'Hver gruppe på otte cifre repræsenterer ét bogstav.\nEksempel:\n01000001 = A\n01000010 = B\nKopiér den binære besked fra opgaven ind i en binær tekstkonverter, eller slå hver gruppe op i en ASCII-tabel. Sammensæt bogstaverne i den viste rækkefølge, og indtast ordet med UNLOCK.'],
+      ['En berømt romersk hersker brugte denne metode til at skjule sine hemmelige beskeder.', 'Beskeden er krypteret med Cæsarkryptering, også kendt som Caesar Cipher. Bogstaverne er forskudt et bestemt antal pladser i alfabetet.', 'SHIFT +1 DETECTED.\nHvert bogstav i den oprindelige besked er blevet forskudt én plads frem i alfabetet. For at afkode beskeden skal du derfor flytte hvert bogstav én plads tilbage.\nEksempel:\nB bliver til A.\nC bliver til B.\nD bliver til C.\nA bliver til Z.\nDen krypterede besked IFMMP bliver eksempelvis til HELLO. Brug samme metode på den krypterede besked i opgaven, og indtast resultatet med UNLOCK.'],
+      ['Du behøver ikke gætte sikkerhedskoden. Alle nødvendige oplysninger findes i ledetrådene. Begynd med at udelukke de cifre, der umuligt kan indgå.', 'Brug udelukkelsesmetoden.\nLedetråden 738 fortæller, at ingen af disse tre cifre indgår i sikkerhedskoden. Du kan derfor fjerne 7, 3 og 8 fra alle øvrige kombinationer.', 'Arbejd systematisk gennem ledetrådene:\n1. Brug 738 til at udelukke 7, 3 og 8.\n2. Brug 780 til at fastslå, at 0 indgår i koden, men ikke på sidste plads.\n3. Brug 206 til at fastslå, at 0 heller ikke står på midterste plads.\n4. Undersøg 682 for at finde det korrekte ciffer på den korrekte plads.\n5. Brug 614 til at identificere det sidste manglende ciffer.\nHusk, at sikkerhedskoden består af tre cifre og godt kan begynde med nul. Indtast den færdige kode med UNLOCK.'],
+      ['Før moderne digital kommunikation blev beskeder sendt ved hjælp af korte og lange signaler.', 'Beskeden er skrevet med morsekode. Find en morsekodetabel eller en Morse Code Translator.', 'Hver gruppe af prikker og streger repræsenterer ét bogstav.\nEksempel:\n.- = A\n-... = B\n-.-. = C\n... --- ... = SOS\nMellemrummene adskiller de enkelte bogstaver. Oversæt hver gruppe til det tilsvarende bogstav, sammensæt ordet, og indtast det med UNLOCK.']
     ];
 
     function showHint(requested) {
