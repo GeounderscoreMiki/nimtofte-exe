@@ -650,31 +650,58 @@
 
     const hints = [
       [
-        ['Dansk: Tallene minder om bogstaver. English: Numbers are letters.', 'Dansk: Brug 1=A og 26=Z. English: Use 1=A and 26=Z.', 'Dansk: Oversæt hvert tal enkeltvis og skriv rækkefølgen sammen. English: Convert each number in order.'],
+        ['Bogstaver og tal har mere til fælles, end du måske tror.', 'Undersøg A1Z26-kryptering.', 'Hvert tal svarer til et bogstavs placering i alfabetet. A = 1, B = 2, C = 3 osv. Omsæt tallene til bogstaver i den viste rækkefølge.'],
       ],
       [
-        ['Dansk: Hver ottecifrede blok er én karakter. English: Each 8-bit block is one character.', 'Dansk: Konverter blokkenes binære tal til ASCII. English: Convert the binary to ASCII.', 'Dansk: 01010011 = S. Brug en binær til ASCII-tabel eller tænk i 128,64,32...']
+        ['Computere forstår et sprog, der kun består af to forskellige tegn.', 'Undersøg binær kode og ASCII-tabellen.', 'Hver gruppe på otte cifre repræsenterer ét ASCII-tegn. Konvertér hver binær gruppe til et bogstav ved hjælp af en ASCII-tabel eller en binær tekstkonverter.']
       ],
       [
         ['En berømt romersk hersker brugte denne metode til at skjule sine beskeder.', 'Undersøg Cæsarkryptering. Bogstaverne er forskudt i alfabetet.', 'SHIFT +1. Hvert bogstav er blevet forskudt én plads frem i alfabetet. Flyt derfor hvert bogstav én plads tilbage for at afkode beskeden.']
       ],
       [
-        ['Dansk: Start med cifre der slet ikke forekommer. English: Eliminate digits that never appear.', 'Dansk: Sammenlign positionerne i 682 og 614. English: Compare exact and misplaced positions.', 'Dansk: Brug tallene som logiske ledetråde og test de tre positioner. Svaret har indledende nul.']
+        ['Nogle oplysninger fortæller dig, hvilke cifre du helt kan udelukke.', 'Begynd med den kombination, hvor ingen cifre er korrekte. Fjern disse cifre fra de øvrige kombinationer.', 'Arbejd systematisk med hver ledetråd. Skeln mellem korrekte cifre på den rigtige plads og korrekte cifre på den forkerte plads. Husk, at sikkerhedskoden godt kan begynde med nul.']
       ],
       [
-        ['Dansk: Punktum og streg er morsekode. English: This is Morse code.', 'Dansk: Læs hvert bogstav adskilt af mellemrum. English: Split on spaces.', 'Dansk: F=..-. I=.. N=-. A=.- L=.-..']
+        ['Før moderne digital kommunikation kunne beskeder sendes med korte og lange signaler.', 'Undersøg morsekoden.', 'Hver gruppe af prikker og streger repræsenterer ét bogstav. Brug en morsekodetabel til at omsætte grupperne til almindelige bogstaver.']
       ]
     ];
 
-    function showHint() {
+    function showHint(requested) {
       const stage = state.unlocked.length;
       if (stage >= 5) { addLine('NO ACTIVE PUZZLE. GPS MODULE RESTORED.', 'success'); return; }
-      const used = state.hints[stage];
-      if (used >= 3) { addLine(hints[stage][0][2], 'warning'); return; }
-      state.hints[stage]++;
-      saveState();
-      addLine('HINT ' + state.hints[stage] + '/3:', 'warning');
-      addLine(hints[stage][0][used]);
+      let used = state.hints[stage];
+      const explicit = requested ? (/^\d+$/.test(requested.trim()) ? parseInt(requested.trim(), 10) : NaN) : null;
+
+      if (explicit !== null && !Number.isInteger(explicit)) {
+        addLine('HINT 1, HINT 2 or HINT 3.', 'warning');
+        return;
+      }
+      if (explicit !== null) {
+        if (explicit < 1 || explicit > 3) {
+          addLine('HINT 1, HINT 2 or HINT 3.', 'warning');
+          return;
+        }
+        if (explicit > used + 1) {
+          addLine('That hint has not been revealed yet. Use HINT to advance.', 'warning');
+          return;
+        }
+        if (explicit === used + 1 && used < 3) {
+          used++;
+          state.hints[stage] = used;
+          saveState();
+        } else if (explicit > used) {
+          addLine('All hints are available.', 'dim');
+        }
+      } else if (used < 3) {
+        used++;
+        state.hints[stage] = used;
+        saveState();
+      }
+
+      const shown = explicit !== null ? explicit : (used >= 3 ? 3 : used);
+      if (explicit !== null && explicit > used) return;
+      addLine('HINT ' + shown + '/3:', 'warning');
+      addLine(hints[stage][shown - 1]);
     }
 
     function statusOutput() {
@@ -743,7 +770,7 @@
         case 'UNLOCK': await unlock(arg); break;
         case 'STATUS': statusOutput(); break;
         case 'GPS': await gps(); break;
-        case 'HINT': showHint(); break;
+        case 'HINT': showHint(arg.trim() || null); break;
         case 'CLS': clearTerminal(); break;
         case 'ABOUT':
           addLine('GEO_MIKI INDUSTRIES OS v1.986');
