@@ -233,12 +233,12 @@
     const answerHashes = [
       '6ede64aebef99dc267cee36b331c5db9152fc60ba9413d69ac7e6a42c3d01a3b',
       '8e1a5272bdd1d3e31686395747952c2384871c7f71f73dc660dcd0999f934582',
-      '54b5dd31251908e4200b02bbfb3ad7a7289aaca19ba77221384998b51e763bd3',
+      '4c6d1a8cb781633ac23635a72ad6d765d85d2d77cfa8eb47b2c63f5fd73206a2',
       '19158c4a7252e121f7367e7e86a3baabbf93fded76110076cfab2b31eb7df887',
       'e37811fce6143132da65f180c6ed004b85a766374681bded89cff588a3f49f5f'
     ];
     // AES-GCM payload: IV and ciphertext/tag. The key is derived only after all hash checks pass.
-    const locationPayload = 'f51332db7543fed671fcf8791f84fc2ee2bd7b4c2e77dc8045c0d2945ecdb564224d9953dbd60c84dc6cb01243cade8e6ffc53d5e36f11e7';
+    const locationPayload = 'c400a38f7ea3d9b7e7c34186289cddef2ed4680a61839ba0ba5e02996d9bd4138be421e98f0bc424e0543554cb3e1cdc83bf0f67be9adbac';
 
     const defaultState = {
       unlocked: [], hints: [0, 0, 0, 0, 0], wrong: 0, commands: 0,
@@ -461,13 +461,11 @@
         if (state.unlocked.length < 2) { addLine('ACCESS DENIED: PREVIOUS FILE REQUIRED.', 'error'); return; }
         addLine('WARNING: DATA CORRUPTION DETECTED.', 'warning');
         addLine('');
-        addLine('TRANSMISSION:');
-        addLine('QJNUZ', 'progress');
+        addLine('ENCRYPTED TRANSMISSION:', 'progress');
+        addLine('TBUFMMJUF', 'progress');
         addLine('');
-        addLine('ENCRYPTION METHOD:');
-        addLine('CAESAR');
-        addLine('');
-        addLine('SHIFT: +1');
+        addLine('ENCRYPTION METHOD: UNKNOWN');
+        addLine('RECOVERY KEY REQUIRED.');
         return;
       }
       if (n === '04_SECURITY.DAT') {
@@ -544,9 +542,9 @@
     }
 
     async function repairAnimation() {
-      if (state.motion) { addLine('Q###Z -> PI##Y', 'success'); return; }
-      const div = addLine('Q###Z', 'warning');
-      const frames = ['QJ#UZ', 'QI##Z', 'PI#TY', 'PI##Y'];
+      if (state.motion) { addLine('TBUFMMJUF -> #########', 'success'); return; }
+      const div = addLine('TBUFMMJUF', 'warning');
+      const frames = ['TBUFMMJU#', 'TBUFMM###', 'S#####MJUF', '#########'];
       for (const frame of frames) { div.textContent = frame; tone('restore'); await sleep(180); }
       div.className = 'line success';
     }
@@ -658,7 +656,7 @@
         ['Dansk: Hver ottecifrede blok er én karakter. English: Each 8-bit block is one character.', 'Dansk: Konverter blokkenes binære tal til ASCII. English: Convert the binary to ASCII.', 'Dansk: 01010011 = S. Brug en binær til ASCII-tabel eller tænk i 128,64,32...']
       ],
       [
-        ['Dansk: Transmissionen er forskudt i alfabetet. English: The text is shifted.', 'Dansk: SHIFT: +1 betyder, at Q i kryptoteksten blev skabt fra P. English: Shift back one.', 'Dansk: Flyt hvert bogstav én plads tilbage i A-Z-rækken.']
+        ['En berømt romersk hersker brugte denne metode til at skjule sine beskeder.', 'Undersøg Cæsarkryptering. Bogstaverne er forskudt i alfabetet.', 'SHIFT +1. Hvert bogstav er blevet forskudt én plads frem i alfabetet. Flyt derfor hvert bogstav én plads tilbage for at afkode beskeden.']
       ],
       [
         ['Dansk: Start med cifre der slet ikke forekommer. English: Eliminate digits that never appear.', 'Dansk: Sammenlign positionerne i 682 og 614. English: Compare exact and misplaced positions.', 'Dansk: Brug tallene som logiske ledetråde og test de tre positioner. Svaret har indledende nul.']
